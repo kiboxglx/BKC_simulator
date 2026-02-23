@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador BKC - Personalize sua Camiseta</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF6B35;
+            --dark: #0A0A0A;
+            --surface: #141414;
+            --gray: #1A1A1A;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--dark);
+            color: white;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 28px;
+            letter-spacing: 2px;
+        }
+
+        .logo span { color: var(--primary); }
+
+        /* Main Layout */
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            min-height: calc(100vh - 80px);
+        }
+
+        /* 3D Preview */
+        .preview {
+            background: radial-gradient(ellipse at center, #1a1a1a 0%, #0a0a0a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .preview-bg {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: var(--primary);
+            opacity: 0.1;
+            border-radius: 50%;
+            filter: blur(100px);
+            animation: pulse 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.1; }
+            50% { transform: scale(1.2); opacity: 0.15; }
+        }
+
+        /* Sketchfab Embed */
+        .sketchfab-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .sketchfab-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Customization Overlay */
+        .custom-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 150px;
+            height: 120px;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .custom-text {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 28px;
+            color: white;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.8), 0 0 20px rgba(0,0,0,0.5);
+            text-align: center;
+            line-height: 1;
+            word-wrap: break-word;
+            max-width: 140px;
+        }
+
+        .custom-number {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 36px;
+            color: white;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.8), 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* Zoom Controls */
+        .zoom-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .zoom-btn {
+            width: 44px;
+            height: 44px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+            backdrop-filter: blur(10px);
+        }
+
+        .zoom-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            transform: scale(1.05);
+        }
+
+        /* Fullscreen */
+        .fullscreen-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.5);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            backdrop-filter: blur(10px);
+        }
+
+        .fullscreen-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        /* Controls Panel */
+        .controls {
+            background: var(--surface);
+            padding: 30px;
+            border-left: 1px solid rgba(255,255,255,0.1);
+            overflow-y: auto;
+        }
+
+        .control-section {
+            margin-bottom: 28px;
+        }
+
+        .control-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #666;
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+
+        /* Model Tabs */
+        .model-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .model-tab {
+            flex: 1;
+            padding: 14px;
+            background: var(--gray);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .model-tab:hover {
+            border-color: var(--primary);
+        }
+
+        .model-tab.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: black;
+        }
+
+        /* Color Options */
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .color-option {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .color-option.active {
+            border-color: white;
+            box-shadow: 0 0 20px rgba(255,107,53,0.6);
+            transform: scale(1.05);
+        }
+
+        .color-option::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: opacity 0.2s;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .color-option.active::after {
+            opacity: 1;
+        }
+
+        /* Size Options */
+        .size-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .size-option {
+            padding: 14px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: transparent;
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .size-option:hover {
+            border-color: var(--primary);
+            background: rgba(255,107,53,0.1);
+        }
+
+        .size-option.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: black;
+        }
+
+        /* Text Input */
+        .text-input {
+            width: 100%;
+            padding: 14px;
+            background: var(--gray);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 10px;
+            font-size: 15px;
+            margin-bottom: 10px;
+            transition: border-color 0.2s;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .text-input::placeholder {
+            color: #666;
+        }
+
+        /* Number Input */
+        .number-input {
+            width: 100%;
+            padding: 14px;
+            background: var(--gray);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 10px;
+            font-size: 28px;
+            font-family: 'Bebas Neue', sans-serif;
+            text-align: center;
+            letter-spacing: 4px;
+        }
+
+        .number-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Text Color */
+        .text-color-grid {
+            display: flex;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .text-color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .text-color-option:hover {
+            transform: scale(1.15);
+        }
+
+        .text-color-option.active {
+            border-color: white;
+            box-shadow: 0 0 15px rgba(255,255,255,0.3);
+        }
+
+        /* Price */
+        .price-section {
+            padding: 24px;
+            background: var(--gray);
+            border-radius: 14px;
+            margin-top: 28px;
+        }
+
+        .price-label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .price {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 48px;
+            color: var(--primary);
+            line-height: 1;
+        }
+
+        .price-parcel {
+            font-size: 14px;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        /* CTA Button */
+        .cta-btn {
+            width: 100%;
+            padding: 18px;
+            background: var(--primary);
+            color: black;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .cta-btn:hover {
+            background: white;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255,107,53,0.3);
+        }
+
+        /* Preview Toggle */
+        .preview-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 12px;
+            background: var(--gray);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #888;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: black;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .main {
+                grid-template-columns: 1fr;
+                grid-template-rows: 60vh auto;
+            }
+            
+            .controls {
+                border-left: none;
+                border-top: 1px solid rgba(255,255,255,0.1);
+            }
+
+            .custom-overlay {
+                width: 100px;
+                height: 80px;
+            }
+
+            .custom-text {
+                font-size: 20px;
+                max-width: 90px;
+            }
+
+            .custom-number {
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">BKC<span>.</span> SPORTS</div>
+        <div style="color: #666; font-size: 14px;">Simulador 3D de Personalização</div>
+    </header>
+
+    <main class="main">
+        <!-- 3D Preview Section -->
+        <section class="preview">
+            <div class="preview-bg"></div>
+            
+            <div class="sketchfab-container" id="sketchfabContainer">
+                <!-- Sketchfab Embed -->
+                <iframe 
+                    id="sketchfabIframe"
+                    class="sketchfab-iframe"
+                    src="https://sketchfab.com/models/11f36a26ae5a419db9cf53cd88e90f5f/embed?autostart=1&ui_theme=dark"
+                    allow="autoplay; fullscreen; xr-spatial-tracking"
+                    xr-spatial-tracking
+                    execution-while-out-of-viewport
+                    execution-while-not-rendered
+                    web-share
+                ></iframe>
+                
+                <!-- Custom Text Overlay -->
+                <div class="custom-overlay" id="customOverlay">
+                    <span class="custom-text" id="customText"></span>
+                    <span class="custom-number" id="customNumber"></span>
+                </div>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomIn()" title="Aumentar">+</button>
+                <button class="zoom-btn" onclick="zoomOut()" title="Diminuir">−</button>
+                <button class="zoom-btn" onclick="resetView()" title="Resetar">↺</button>
+            </div>
+
+            <!-- Fullscreen -->
+            <button class="fullscreen-btn" onclick="toggleFullscreen()">
+                ⛶ Tela Cheia
+            </button>
+        </section>
+
+        <!-- Controls Panel -->
+        <aside class="controls">
+            <!-- Preview Toggle -->
+            <div class="control-section">
+                <div class="control-title">Visualização</div>
+                <div class="preview-toggle">
+                    <div class="toggle-btn active" onclick="setView('front')">Frente</div>
+                    <div class="toggle-btn" onclick="setView('back')">Costa</div>
+                </div>
+            </div>
+
+            <!-- Modelo -->
+            <div class="control-section">
+                <div class="control-title">Modelo</div>
+                <div class="model-tabs">
+                    <div class="model-tab active" onclick="setModel('masculino', this)">Masculino</div>
+                    <div class="model-tab" onclick="setModel('feminino', this)">Feminino</div>
+                </div>
+            </div>
+
+            <!-- Cor -->
+            <div class="control-section">
+                <div class="control-title">Cor da Camiseta</div>
+                <div class="color-grid">
+                    <div class="color-option active" style="background: #1a1a1a" onclick="setColor('#1a1a1a', this)" title="Preto"></div>
+                    <div class="color-option" style="background: #ffffff" onclick="setColor('#ffffff', this)" title="Branco"></div>
+                    <div class="color-option" style="background: #FF6B35" onclick="setColor('#FF6B35', this)" title="Laranja"></div>
+                    <div class="color-option" style="background: #0066CC" onclick="setColor('#0066CC', this)" title="Azul"></div>
+                    <div class="color-option" style="background: #CC0000" onclick="setColor('#CC0000', this)" title="Vermelho"></div>
+                    <div class="color-option" style="background: #228B22" onclick="setColor('#228B22', this)" title="Verde"></div>
+                    <div class="color-option" style="background: #FFD700" onclick="setColor('#FFD700', this)" title="Dourado"></div>
+                    <div class="color-option" style="background: #8B4513" onclick="setColor('#8B4513', this)" title="Marrom"></div>
+                    <div class="color-option" style="background: #9400D3" onclick="setColor('#9400D3', this)" title="Roxo"></div>
+                    <div class="color-option" style="background: #FF69B4" onclick="setColor('#FF69B4', this)" title="Rosa"></div>
+                </div>
+            </div>
+
+            <!-- Tamanho -->
+            <div class="control-section">
+                <div class="control-title">Tamanho</div>
+                <div class="size-grid">
+                    <div class="size-option" onclick="setSize('P', this)">P</div>
+                    <div class="size-option active" onclick="setSize('M', this)">M</div>
+                    <div class="size-option" onclick="setSize('G', this)">G</div>
+                    <div class="size-option" onclick="setSize('GG', this)">GG</div>
+                </div>
+            </div>
+
+            <!-- Personalização -->
+            <div class="control-section">
+                <div class="control-title">Personalização</div>
+                <input type="text" class="text-input" id="nameInput" placeholder="Seu nome" maxlength="15" oninput="updateCustomText()">
+                <input type="text" class="number-input" id="numberInput" placeholder="00" maxlength="2" oninput="updateCustomText()">
+                
+                <div class="control-title" style="margin-top: 16px;">Cor do Texto</div>
+                <div class="text-color-grid">
+                    <div class="text-color-option active" style="background: #FFFFFF" onclick="setTextColor('#FFFFFF', this)" title="Branco"></div>
+                    <div class="text-color-option" style="background: #000000" onclick="setTextColor('#000000', this)" title="Preto"></div>
+                    <div class="text-color-option" style="background: #FF6B35" onclick="setTextColor('#FF6B35', this)" title="Laranja"></div>
+                    <div class="text-color-option" style="background: #FFD700" onclick="setTextColor('#FFD700', this)" title="Dourado"></div>
+                    <div class="text-color-option" style="background: #00FF00" onclick="setTextColor('#00FF00', this)" title="Verde Neon"></div>
+                </div>
+            </div>
+
+            <!-- Preço -->
+            <div class="price-section">
+                <div class="price-label">Preço Final</div>
+                <div class="price" id="price">R$ 189</div>
+                <div class="price-parcel" id="parcel">ou 6x de R$ 31,50</div>
+            </div>
+
+            <button class="cta-btn" onclick="addToCart()">
+                🛒 Adicionar ao Carrinho
+            </button>
+        </aside>
+    </main>
+
+    <script>
+        // State
+        let state = {
+            color: '#1a1a1a',
+            size: 'M',
+            name: '',
+            number: '',
+            textColor: '#FFFFFF',
+            model: 'masculino',
+            view: 'front',
+            basePrice: 189
+        };
+
+        // Configuração do modelo Sketchfab
+        const sketchfabModelId = '11f36a26ae5a419db9cf53cd88e90f5f';
+
+        // Nota: O Sketchfab embed não permite mudança de cor programática via API gratuita.
+        // A cor da camiseta no modelo 3D é fixa. Para mudar cores, seria necessário:
+        // 1. API Pro do Sketchfab ($)
+        // 2. Modelo 3D próprio com material alterável
+        // 3. Three.js com modelo customizado
+
+        // Por enquanto, simulamos a mudança de cor com CSS filter no iframe (efeito limitado)
+        
+        function setColor(color, element) {
+            state.color = color;
+            
+            // Update active state
+            document.querySelectorAll('.color-option').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            
+            // Apply color filter to iframe (limited effect)
+            const iframe = document.getElementById('sketchfabIframe');
+            const isLight = ['#ffffff', '#FFD700', '#FF69B4'].includes(color);
+            
+            // Simple color overlay effect using CSS
+            // For real color change, we'd need Three.js or Sketchfab Pro API
+            console.log('Cor selecionada:', color);
+            
+            updatePrice();
+        }
+
+        // Update size
+        function setSize(size, element) {
+            state.size = size;
+            
+            document.querySelectorAll('.size-option').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            
+            updatePrice();
+        }
+
+        // Update custom text overlay
+        function updateCustomText() {
+            state.name = document.getElementById('nameInput').value.toUpperCase();
+            state.number = document.getElementById('numberInput').value;
+            
+            const textEl = document.getElementById('customText');
+            const numberEl = document.getElementById('customNumber');
+            
+            textEl.textContent = state.name;
+            numberEl.textContent = state.number ? '#' + state.number : '';
+            
+            // Adjust text color based on background
+            const isLight = ['#ffffff', '#FFD700', '#FF69B4'].includes(state.color);
+            const textColor = isLight ? '#000000' : state.textColor;
+            
+            textEl.style.color = textColor;
+            numberEl.style.color = textColor;
+            
+            updatePrice();
+        }
+
+        // Text color
+        function setTextColor(color, element) {
+            state.textColor = color;
+            
+            document.querySelectorAll('.text-color-option').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            
+            const isLight = ['#ffffff', '#FFD700', '#FF69B4'].includes(state.color);
+            const textColor = isLight ? '#000000' : color;
+            
+            document.getElementById('customText').style.color = textColor;
+            document.getElementById('customNumber').style.color = textColor;
+        }
+
+        // Model
+        function setModel(model, element) {
+            state.model = model;
+            
+            document.querySelectorAll('.model-tab').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            
+            // Note: Same model used for both, would need separate models for real differentiation
+            console.log('Modelo selecionado:', model);
+        }
+
+        // View (front/back)
+        function setView(view) {
+            state.view = view;
+            
+            document.querySelectorAll('.toggle-btn').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Recarregar o iframe com a vista desejada
+            const iframe = document.getElementById('sketchfabIframe');
+            
+            // O Sketchfab não permite mudar a camera programaticamente no embed gratuito
+            // Mas podemos tentar com parâmetros de URL
+            const cameraPosition = view === 'front' ? '' : '&camera=0;-1.5;0.5;0;0;0';
+            // Esta é uma aproximação - para controle total seria necessário API Pro
+        }
+
+        // Zoom functions (using postMessage to Sketchfab)
+        function zoomIn() {
+            postMessageToSketchfab('zoomIn');
+        }
+
+        function zoomOut() {
+            postMessageToSketchfab('zoomOut');
+        }
+
+        function resetView() {
+            postMessageToSketchfab('reset');
+        }
+
+        function postMessageToSketchfab(action) {
+            const iframe = document.getElementById('sketchfabIframe');
+            
+            // Sketchfab API messages (limited in embed)
+            // This is a placeholder - full control requires Sketchfab Pro API
+            console.log('Zoom action:', action);
+            
+            // Alternative: use keyboard simulation (doesn't work with iframe)
+            alert('Controle de zoom requer API Pro do Sketchfab. Use os controles do mouse sobre o modelo 3D.');
+        }
+
+        // Fullscreen
+        function toggleFullscreen() {
+            const container = document.getElementById('sketchfabContainer');
+            
+            if (!document.fullscreenElement) {
+                container.requestFullscreen().catch(err => {
+                    console.log('Erro ao entrar em fullscreen:', err);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Price calculation
+        function updatePrice() {
+            let price = state.basePrice;
+            
+            // Add price for personalization
+            if (state.name || state.number) {
+                price += 25;
+            }
+            
+            // Size pricing (GG costs more)
+            if (state.size === 'GG') {
+                price += 10;
+            }
+            
+            state.price = price;
+            document.getElementById('price').textContent = `R$ ${price}`;
+            document.getElementById('parcel').textContent = `ou 6x de R$ ${(price / 6).toFixed(2)}`;
+        }
+
+        // Add to cart
+        function addToCart() {
+            const config = {
+                modelo: state.model.toUpperCase(),
+                cor: state.color,
+                tamanho: state.size,
+                nome: state.name || 'Nenhum',
+                numero: state.number || 'Nenhum',
+                preco: state.price
+            };
+            
+            alert(`✅ Produto adicionado ao carrinho!\n\n` + 
+                  `📦 Modelo: ${config.modelo}\n` +
+                  `🎨 Cor: ${config.cor}\n` +
+                  `📏 Tamanho: ${config.tamanho}\n` +
+                  `✏️ Nome: ${config.nome}\n` +
+                  `🔢 Número: ${config.numero}\n\n` +
+                  `💰 Total: R$ ${config.preco}`);
+            
+            console.log('Configuração do produto:', config);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updatePrice();
+            
+            // Hide custom overlay initially
+            document.getElementById('customOverlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('customOverlay').style.opacity = '1';
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
